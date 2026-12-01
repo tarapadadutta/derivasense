@@ -3074,6 +3074,74 @@ function PricePanel({
     [data, symbol]
   );
 
+  const supportResistanceLevels = useMemo(
+    () => [
+      { label: "CALL OI", value: Number(index?.resistance), color: "#ef6464" },
+      { label: "NEAR CALL OI", value: Number(index?.resistanceNear), color: "#f59b9b" },
+      { label: "PUT OI", value: Number(index?.support), color: "#31c77b" },
+      { label: "NEAR PUT OI", value: Number(index?.supportNear), color: "#8bd9ad" },
+    ].filter(
+      (level) => Number.isFinite(level.value) && level.value > 0
+    ),
+    [index]
+  );
+
+  const plottedSupportResistanceLevels = useMemo(() => {
+  const merged: { label: string; value: number; color: string }[] = [];
+
+    supportResistanceLevels.forEach((level) => {
+      const existing = merged.find(
+        (item) => item.value === level.value
+      );
+
+      if (existing) {
+        existing.label += " / " + level.label;
+        
+      } else {
+        merged.push({ ...level });
+      }
+    });
+
+    return merged;
+  }, [supportResistanceLevels]);
+
+  const supportResistancePlugin = useMemo(
+    () => ({
+      id: "supportResistanceLevels",
+     afterDraw(chart: any) {
+        const chartArea = chart.chartArea;
+        const yScale = chart.scales?.y;
+
+        if (!chartArea || !yScale) return;
+
+        const ctx = chart.ctx;
+
+        plottedSupportResistanceLevels.forEach((level) => {
+          const y = yScale.getPixelForValue(level.value);
+
+          if (
+            !Number.isFinite(y) ||
+            y < chartArea.top ||
+            y > chartArea.bottom
+          ) {
+            return;
+          }
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([7, 5]);
+          ctx.strokeStyle = level.color;
+          ctx.lineWidth = 1.5;
+          ctx.moveTo(chartArea.left, y);
+          ctx.lineTo(chartArea.right, y);
+          ctx.stroke();
+          ctx.restore();
+        });
+      },
+    }),
+    [plottedSupportResistanceLevels]
+  );
+
   const chartData = useMemo(
     () => ({
       labels: rows.map(
@@ -3243,6 +3311,42 @@ function PricePanel({
 
       <div
         style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "9px 16px",
+          marginTop: 13,
+          alignItems: "center",
+        }}
+      >
+        {supportResistanceLevels.map((level) => (
+          <div
+            key={level.label}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 7,
+              fontSize: 11,
+              color: "#b8c4ce",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span
+              style={{
+                display: "inline-block",
+                width: 21,
+                borderTop: `2px dashed ${level.color}`,
+              }}
+            />
+            <span>{level.label}</span>
+            <strong className="mono" style={{ color: "#e8eef3" }}>
+              {fmtStrike(level.value)}
+            </strong>
+          </div>
+        ))}
+      </div>
+
+      <div
+        style={{
           position:
             "relative",
           width: "100%",
@@ -3254,6 +3358,7 @@ function PricePanel({
           <Line
             key={`price-${symbol}`}
             data={chartData}
+            plugins={[supportResistancePlugin]}
             options={lineOptions(
               "PRICE",
               false

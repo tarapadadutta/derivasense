@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -8,12 +8,13 @@ import {
   LinearScale,
   PointElement,
   LineElement,
+  BarElement,
   Tooltip,
   Legend,
   Filler,
 } from "chart.js";
 
-import { Line } from "react-chartjs-2";
+import { Line, Bar } from "react-chartjs-2";
 
 import { fetchMarketData } from "../lib/marketData";
 import type { MarketData } from "../lib/marketTypes";
@@ -33,6 +34,7 @@ ChartJS.register(
   LinearScale,
   PointElement,
   LineElement,
+  BarElement,
   Tooltip,
   Legend,
   Filler
@@ -256,7 +258,7 @@ function IndexCard({
 
   if (!index) {
     return (
-      <div className="card">
+      <div className="card index-card">
         <div className="label">
           {symbol}
         </div>
@@ -275,7 +277,7 @@ function IndexCard({
     Number(index.chgPct ?? 0);
 
   return (
-    <div className="card">
+    <div className="card index-card">
       <div className="label">
         {symbol}
       </div>
@@ -704,6 +706,102 @@ function FiiDiiPanel({
       data.fiidii?.netDII ?? 0
     );
 
+  const flowRows = (
+    Array.isArray(data.flowTrend)
+      ? data.flowTrend
+      : []
+  )
+    .filter(
+      (row) =>
+        Array.isArray(row) &&
+        row.length >= 3 &&
+        typeof row[0] === "string" &&
+        Number.isFinite(Number(row[1])) &&
+        Number.isFinite(Number(row[2]))
+    )
+    .slice(-5);
+
+    const dailyFlowData = {
+    labels: ["Net Flow"],
+    datasets: [
+      {
+        label: "FII",
+        data: [fii],
+        backgroundColor: "#60A5FA",
+        borderColor: "#60A5FA",
+        borderWidth: 1,
+        borderRadius: 5,
+        categoryPercentage: 0.5,
+        barPercentage: 0.95,
+        maxBarThickness: 75,
+      },
+      {
+        label: "DII",
+        data: [dii],
+        backgroundColor: "#2DD4BF",
+        borderColor: "#2DD4BF",
+        borderWidth: 1,
+        borderRadius: 5,
+        categoryPercentage: 0.5,
+        barPercentage: 0.95,
+        maxBarThickness: 75,
+      },
+    ],
+  };
+
+  const historicalFlowData = {
+    labels: flowRows.map((row) => row[0]),
+    datasets: [
+      {
+        label: "FII",
+        data: flowRows.map((row) => Number(row[1])),
+        borderColor: "#60A5FA",
+        backgroundColor: "rgba(96,165,250,0.12)",
+        pointBackgroundColor: "#60A5FA",
+        pointRadius: 2,
+        borderWidth: 2,
+        tension: 0.3,
+      },
+      {
+        label: "DII",
+        data: flowRows.map((row) => Number(row[2])),
+        borderColor: "#2DD4BF",
+        backgroundColor: "rgba(45,212,191,0.12)",
+        pointBackgroundColor: "#2DD4BF",
+        pointRadius: 2,
+        borderWidth: 2,
+        tension: 0.3,
+      },
+    ],
+  };
+
+  const flowChartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (context: any) =>
+            `${context.dataset.label}: ₹${Number(context.raw).toLocaleString("en-IN", { maximumFractionDigits: 2 })} Cr`,
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: "#94A3B8" },
+      },
+      y: {
+        grid: { color: "rgba(148,163,184,0.14)" },
+        ticks: {
+          color: "#94A3B8",
+          callback: (value: any) => `₹${value}`,
+        },
+      },
+    },
+  };
+
   return (
     <div className="card">
       <SectionHeader
@@ -783,6 +881,39 @@ function FiiDiiPanel({
               : "NET SELL"}
           </div>
         </div>
+      </div>
+
+      <div style={{ marginTop: 18 }}>
+        <div className="label" style={{ marginBottom: 10 }}>
+          TODAY'S NET FLOW
+        </div>
+        <div style={{ height: 150, position: "relative" }}>
+          <Bar
+            data={dailyFlowData}
+            options={flowChartOptions}
+          />
+        </div>
+      </div>
+
+      <div style={{ marginTop: 20 }}>
+        <div className="label" style={{ marginBottom: 10 }}>
+          5-SESSION HISTORICAL TREND
+          <span style={{ marginLeft: 14, color: "#60A5FA" }}>● FII</span>
+          <span style={{ marginLeft: 10, color: "#2DD4BF" }}>● DII</span>
+        </div>
+
+        {flowRows.length > 0 ? (
+          <div style={{ height: 145, position: "relative" }}>
+            <Line
+              data={historicalFlowData}
+              options={flowChartOptions}
+            />
+          </div>
+        ) : (
+          <div className="sub" style={{ padding: 12 }}>
+            Historical FII/DII flow data is not available.
+          </div>
+        )}
       </div>
     </div>
   );

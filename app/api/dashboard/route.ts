@@ -1,38 +1,55 @@
+
 import { neon } from "@neondatabase/serverless";
 import { NextResponse } from "next/server";
-
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 export const dynamic = "force-dynamic";
-
+export const runtime = "nodejs";
 
 export async function GET() {
-
     try {
+        // Local computer: read the complete dashboard JSON.
+        if (!process.env.VERCEL) {
+            const filePath = path.join(
+                process.cwd(),
+                "public",
+                "dashboard_data.json"
+            );
 
-        const databaseUrl = process.env.DATABASE_URL;
-
-        if (!databaseUrl) {
+            const fileContents = await readFile(filePath, "utf8");
+            const dashboardData = JSON.parse(fileContents);
 
             return NextResponse.json(
+                { data: dashboardData },
                 {
-                    error: "DATABASE_URL is not configured"
-                },
-                {
-                    status: 500
+                    status: 200,
+                    headers: {
+                        "Cache-Control":
+                            "no-store, no-cache, must-revalidate, proxy-revalidate",
+                        "Pragma": "no-cache",
+                        "Expires": "0",
+                    },
                 }
             );
         }
 
+        // Vercel production: continue using Neon dashboard table.
+        const databaseUrl = process.env.DATABASE_URL;
+
+        if (!databaseUrl) {
+            return NextResponse.json(
+                { error: "DATABASE_URL is not configured" },
+                { status: 500 }
+            );
+        }
 
         const sql = neon(databaseUrl);
-
 
         const rows = await sql`
             SELECT
                 id,
                 as_of,
-                market_open,
-                trading_date,
                 data,
                 updated_at
             FROM public.dashboard_data
@@ -40,45 +57,37 @@ export async function GET() {
             LIMIT 1
         `;
 
-
         if (rows.length === 0) {
-
             return NextResponse.json(
-                {
-                    error: "Dashboard data not found"
-                },
-                {
-                    status: 404
-                }
+                { error: "Dashboard data not found" },
+                { status: 404 }
             );
         }
 
-
         return NextResponse.json(
-            rows[0],
+            { data: rows[0].data },
             {
                 status: 200,
                 headers: {
                     "Cache-Control":
-                        "no-store, no-cache, must-revalidate"
-                }
+                        "no-store, no-cache, must-revalidate, proxy-revalidate",
+                    "Pragma": "no-cache",
+                    "Expires": "0",
+                },
             }
         );
 
     } catch (error) {
-
-        console.error(
-            "Dashboard API error:",
-            error
-        );
+        console.error("Dashboard API error:", error);
 
         return NextResponse.json(
             {
-                error: "Failed to load dashboard data"
+                error:
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to load dashboard data",
             },
-            {
-                status: 500
-            }
+            { status: 500 }
         );
     }
 }
