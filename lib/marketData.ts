@@ -31,6 +31,7 @@ const EMPTY_DATA: MarketData = {
 
   straddleTrend: {},
   coiTrend: {},
+  coiTrend5: {},
   pcrTrend: {},
   priceTrend: {},
 
@@ -593,6 +594,10 @@ function mergeData(
     coiTrend:
       live.coiTrend ??
       base.coiTrend,
+
+    coiTrend5:
+      live.coiTrend5 ??
+      base.coiTrend5,
 
     /* =====================================================
        PCR

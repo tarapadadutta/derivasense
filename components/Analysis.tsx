@@ -354,6 +354,7 @@ function getTrendRows(
   key:
     | "pcrTrend"
     | "coiTrend"
+    | "coiTrend5"
     | "straddleTrend"
     | "priceTrend"
 ): TrendRow[] {
@@ -2164,14 +2165,19 @@ function CoiTrendPanel({
   const [coiTrendOn, setCoiTrendOn] =
     useState(true);
 
+  const [coiStrikeMode, setCoiStrikeMode] =
+    useState<"all" | "five">("all");
+
   const rows = useMemo(
     () =>
       getTrendRows(
         data,
         symbol,
-        "coiTrend"
+        coiStrikeMode === "five"
+          ? "coiTrend5"
+          : "coiTrend"
       ),
-    [data, symbol]
+    [data, symbol, coiStrikeMode]
   );
 
   /* ==========================================================
@@ -2536,6 +2542,71 @@ function CoiTrendPanel({
         <div className="sub">
           PUT COI SUM − CALL COI
           SUM against time
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            gap: 8,
+            marginTop: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <button
+            type="button"
+            aria-pressed={coiStrikeMode === "all"}
+            onClick={() => setCoiStrikeMode("all")}
+            style={{
+              padding: "7px 14px",
+              borderRadius: 6,
+              border: "1px solid",
+              borderColor:
+                coiStrikeMode === "all"
+                  ? "#60a5fa"
+                  : "rgba(148,163,184,0.35)",
+              background:
+                coiStrikeMode === "all"
+                  ? "rgba(59,130,246,0.18)"
+                  : "transparent",
+              color:
+                coiStrikeMode === "all"
+                  ? "#93c5fd"
+                  : "#9aa7b2",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            All Strikes
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={coiStrikeMode === "five"}
+            onClick={() => setCoiStrikeMode("five")}
+            style={{
+              padding: "7px 14px",
+              borderRadius: 6,
+              border: "1px solid",
+              borderColor:
+                coiStrikeMode === "five"
+                  ? "#60a5fa"
+                  : "rgba(148,163,184,0.35)",
+              background:
+                coiStrikeMode === "five"
+                  ? "rgba(59,130,246,0.18)"
+                  : "transparent",
+              color:
+                coiStrikeMode === "five"
+                  ? "#93c5fd"
+                  : "#9aa7b2",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            5 Strikes
+          </button>
         </div>
 
         <PlotLegend
