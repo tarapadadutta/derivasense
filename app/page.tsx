@@ -1545,6 +1545,60 @@ function ScreenerPanel({
         </div>
       </div>
 
+      <div className="label" style={{ marginBottom: 8 }}>
+        STRONGEST SECTOR — SELECTED STOCKS
+      </div>
+
+      <div className="sub" style={{ marginBottom: 10 }}>
+        {screener?.strongestSector ?? "Sector"} | Coverage: {screener?.matchedConstituents ?? "—"} | Selected: {screener?.stocks?.length ?? 0}
+      </div>
+
+      {screener?.stocks && screener.stocks.length > 0 ? (
+        <div style={{ overflowX: "auto", marginBottom: 18 }}>
+          <table style={{ width: "100%", minWidth: 520, tableLayout: "fixed" }}>
+            <thead>
+              <tr>
+                <th style={{ width: "25%" }}>SYMBOL</th>
+                <th style={{ width: "35%" }}>SECTOR</th>
+                <th style={{ width: "20%" }}>PRICE</th>
+                <th style={{ width: "20%" }}>% CHANGE</th>
+              </tr>
+            </thead>
+            <tbody>
+              {screener.stocks.slice(0, 10).map((stock, index) => {
+                const change = Number(stock.change ?? 0);
+
+                return (
+                  <tr key={`${stock.symbol}-${index}`}>
+                    <td style={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                      {stock.symbol}
+                    </td>
+                    <td className="sub">
+                      {stock.sector ?? screener.strongestSector ?? "—"}
+                    </td>
+                    <td className="mono">
+                      {fmt(Number(stock.price ?? 0))}
+                    </td>
+                    <td className={`mono ${change >= 0 ? "up" : "down"}`}>
+                      {change > 0 ? "+" : ""}{fmt(change)}%
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="sub" style={{ marginBottom: 18 }}>
+          Sector-selected stocks are not available in this dashboard snapshot.
+        </div>
+      )}
+
+      {screener?.coverageWarning && (
+        <div className="sub" style={{ marginBottom: 14 }}>
+          {screener.coverageWarning}
+        </div>
+      )}
       <div className="label" style={{ marginBottom: 10 }}>
         MOST ACTIVE VOLUME WATCHLIST
       </div>
@@ -1555,11 +1609,6 @@ function ScreenerPanel({
         <div className="sub">No volume watchlist data available.</div>
       )}
 
-      {(!screener?.stocks || screener.stocks.length === 0) && (
-        <div className="sub" style={{ marginTop: 12 }}>
-          Sector constituent coverage is currently unavailable.
-        </div>
-      )}
 
       <div className="sub" style={{ marginTop: 12 }}>
         Screener updated: {screener?.asOf ?? "—"}

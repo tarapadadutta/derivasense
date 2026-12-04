@@ -170,6 +170,14 @@ export type ScreenerStock = {
   volume: number;
 };
 
+export type SectorScreenerStock = {
+  symbol: string;
+  price: number;
+  change: number;
+  sector?: string;
+  volume?: number;
+};
+
 export type ScreenerData = {
   asOf?: string;
   marketBreadth?: string;
@@ -179,7 +187,7 @@ export type ScreenerData = {
   strongestSector?: string;
   sectorChange?: string;
   matchedConstituents?: string;
-  stocks?: ScreenerStock[];
+  stocks?: SectorScreenerStock[];
   coverageWarning?: string | null;
   highVolumeWatchlist?: ScreenerStock[];
   volumeThreshold?: number | null;
@@ -294,6 +302,11 @@ export type MarketData = {
      ======================================================= */
 
   coiTrend?: Record<
+    string,
+    CoiTrendRow[]
+  >;
+
+  coiTrend5?: Record<
     string,
     CoiTrendRow[]
   >;
